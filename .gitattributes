@@ -2,3 +2,4 @@
 soundRoad_demo_A/data/** -text
 soundRoad_demo_A/web/vendor/** -text
 raw/** -text
+soundRoad_demo_regions/data/osm/** -text

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>soundRoad 지역별 점자블록 경로</title>
+<style>/*LEAFLET_CSS*/</style>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <h1>soundRoad 지역별 점자블록 경로</h1>
+  <p class="warn">연구용 데모이며 실제 보행에 사용하지 마세요.</p>
+</header>
+<nav id="zones" aria-label="지역 선택"></nav>
+<main>
+  <section id="mapbox" aria-label="지도">
+    <div id="map"></div>
+    <ul class="legend" aria-label="범례">
+      <li><i class="k tac"></i>점자블록 우선 경로</li>
+      <li><i class="k gap"></i>그중 점자블록 자료가 없는 구간</li>
+      <li><i class="k sho"></i>최단 경로</li>
+      <li><i class="k blk"></i>점자블록 자료</li>
+    </ul>
+  </section>
+  <section id="panel" aria-label="경로 정보">
+    <p id="note"></p>
+    <h2>예시 경로</h2>
+    <div id="examples" class="row"></div>
+    <p class="hint">지도를 눌러 출발지와 도착지를 차례로 정할 수도 있습니다. 키보드로는 지도를 화살표 키로 옮긴 뒤 아래 버튼을 누르세요.</p>
+    <div class="row"><button id="setStart">지도 가운데를 출발지로</button><button id="setEnd">지도 가운데를 도착지로</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="result"></div>
+    <details><summary>가중치를 정한 방법과 결과</summary><div id="training"></div></details>
+    <details><summary>경로에 쓰지 못한 지역</summary>
+      <p>경기 광주시, 밀양시, 남해군 자료에는 점자블록 종류와 길이만 있고 좌표가 없어 지도와 경로에 넣을 수 없습니다. 도로구간번호에 맞는 도형을 구하면 추가할 수 있습니다.</p></details>
+    <details><summary>한계와 출처</summary>
+      <ul>
+        <li>큰 도로변 구간은 보도 도형이 없어 도로 중심선으로 그렸습니다. 도로의 어느 쪽 보도인지, 어디에서 길을 지나는지는 알 수 없습니다.</li>
+        <li>횡단보도 수는 OpenStreetMap에 보행 횡단선이 그려진 곳만 셉니다. 실제보다 적을 수 있습니다.</li>
+        <li>점자블록의 파손과 공사 여부, 음향신호기 정보는 없습니다.</li>
+        <li>점자블록: 대전광역시(2022-12-15), 아산시(기준일 미확인), 통영시(2026-01-27), 서울 교통빅데이터플랫폼 T Data(수정 2024-08-30)</li>
+        <li>길: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL (2026-12-27). 지도 화면: Leaflet 1.9.4</li>
+      </ul></details>
+  </section>
+</main>
+<script>/*LEAFLET_JS*/</script>
+<script>const ZONES=/*ZONES*/;const TRAIN=/*TRAIN*/;</script>
+<script>/*APP*/</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+networkx
+numpy
+pyproj
+scipy
+shapely>=2

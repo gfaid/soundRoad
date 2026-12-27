@@ -1,0 +1,15 @@
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:#14212b;background:#f4f6f7;word-break:keep-all}
+header{background:#14212b;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}h1{font-size:1.2rem;margin:0}.warn{margin:0;color:#ffd84d;font-weight:600}
+nav{display:flex;gap:8px;padding:10px 20px;overflow-x:auto;background:#fff;border-bottom:1px solid #cdd5da}
+button{font:inherit;min-height:44px;padding:6px 14px;border:1px solid #6b7b86;border-radius:6px;background:#fff;color:inherit;cursor:pointer;white-space:nowrap}
+button:hover{background:#e9eef1}button[aria-pressed=true]{background:#14212b;color:#fff;border-color:#14212b}
+button:focus-visible,summary:focus-visible,#map:focus-visible,a:focus-visible{outline:3px solid #0a63c9;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 118px);min-height:520px}
+#mapbox{display:flex;flex-direction:column;min-width:0}#map{flex:1;min-height:320px;background:#eceff1}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:8px 20px;list-style:none;background:#fff;font-size:.9rem;border-top:1px solid #cdd5da}
+.k{display:inline-block;width:26px;height:0;border-top:6px solid;margin-right:6px;vertical-align:middle}.tac{color:#c2410c}.gap{border-top-style:dashed;color:#c2410c;border-top-width:4px}.sho{color:#1d4ed8;border-top-width:4px}.blk{color:#e0a800;border-top-width:9px}
+#panel{padding:14px 20px 30px;overflow-y:auto;background:#fff;border-left:1px solid #cdd5da}#panel h2{font-size:1.05rem;margin:14px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.hint{font-size:.92rem;color:#41525e}#note{margin:0;padding-left:12px;border-left:4px solid #e0a800}#status{font-weight:600;min-height:1.5em}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem}th,td{padding:6px 4px;border-bottom:1px solid #dde3e7;text-align:right}th:first-child,td:first-child{text-align:left}
+details{margin-top:12px;border-top:1px solid #dde3e7;padding-top:8px}summary{cursor:pointer;font-weight:600;min-height:32px}ul{padding-left:20px}
+@media(max-width:860px){main{display:block;height:auto}#map{height:52vh}#panel{border-left:0}.legend{padding:8px 12px}}
