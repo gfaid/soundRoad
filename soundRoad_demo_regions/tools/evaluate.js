@@ -11,7 +11,8 @@ for (const z of Z) {
   const gap = (a, b) => Math.hypot((z.nodes[a][0] - z.nodes[b][0]) * z.sx, (z.nodes[a][1] - z.nodes[b][1]) * z.sy), far = (y, x) => Math.min(Math.max(gap(y[0], x[1]), gap(y[1], x[2])), Math.max(gap(y[0], x[2]), gap(y[1], x[1]))) > 200;
   out.zones.push({name: z.name, ok_shortest: pct(okS), ok: pct(p => p.check.ok), ok_tact: pct(p => !p.check.tact), ok_cross: pct(p => !p.check.cross),
     tact: [r1(mean(p => p.shortest.pct)), r1(mean(p => p.tactile.pct))], cross: [r1(mean(p => p.shortest.cross)), r1(mean(p => p.tactile.cross))], detour: r1(100 * mean(p => p.tactile.len / p.shortest.len - 1)),
+    plain: [Math.round(mean(p => p.base.plain)), Math.round(mean(p => p.tactile.plain))], prio: Math.round(mean(p => p.tactile.prio)), changed: pct(p => p.base !== p.tactile), worse: pct(p => p.tactile.cross > p.base.cross || p.check.tact > R.check(p.base, p.shortest, R.DEFAULTS).tact + 1e-9),
     // 예시: 조건을 지키면서 최단 경로보다 나아진 이동을 먼저, 모자라면 조건에 가장 가까운 이동
     examples: T.map(x => { const p = x[2], c = R.check(p.shortest, p.shortest, R.DEFAULTS), v = c => c.tact * 10 + c.cross; return [p.check.ok && !c.ok ? 1000 + v(c) : -v(p.check) + Math.min(0, v(c) - v(p.check) - .5), x[0], x[1]]; }).sort((a, b) => b[0] - a[0]).reduce((L, x) => L.length < 3 && L.every(y => far(y, x)) ? [...L, [x[1], x[2]]] : L, [])});
 }
-fs.writeFileSync(D + "evaluation.json", JSON.stringify(out, null, 1)); console.table(out.zones.map(({examples, ...x}) => ({...x, tact: x.tact.join("→"), cross: x.cross.join("→")})));
+fs.writeFileSync(D + "evaluation.json", JSON.stringify(out, null, 1)); console.table(out.zones.map(({examples, ...x}) => ({...x, tact: x.tact.join("→"), cross: x.cross.join("→"), plain: x.plain.join("→")})));
