@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>soundRoad A구역 데모</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#examples-title">경로 선택으로 건너뛰기</a>
+
+<dialog id="intro" aria-labelledby="intro-title" aria-describedby="intro-text">
+  <h2 id="intro-title">시작하기 전에</h2>
+  <p id="intro-text" class="warn">연구용 데모이며 실제 보행에 사용하지 마세요.</p>
+  <p>대전 원신흥로 일대의 자료로 경로를 비교하고, 걷는 상황을 음성으로 흉내 냅니다. 실제 위치(GPS)는 쓰지 않습니다.</p>
+  <button id="intro-ok" class="primary" autofocus>확인하고 시작</button>
+</dialog>
+
+<header>
+  <h1>soundRoad <span>원신흥로 일대(A구역) 데모</span></h1>
+  <p class="warn">연구용 데모이며 실제 보행에 사용하지 마세요.</p>
+</header>
+
+<main>
+  <section id="now" aria-labelledby="now-title">
+    <h2 id="now-title">현재 안내</h2>
+    <p id="live" aria-live="polite" aria-atomic="true">경로를 고르면 안내를 시작할 수 있습니다.</p>
+    <div id="confirm" hidden>
+      <button id="yes" class="primary">네</button>
+      <button id="no">아니요</button>
+    </div>
+  </section>
+
+  <div id="panel">
+    <section aria-labelledby="examples-title">
+      <h2 id="examples-title" tabindex="-1">경로 선택</h2>
+      <div id="examples" class="stack"></div>
+      <details>
+        <summary>지도에서 직접 고르기</summary>
+        <p>출발지와 도착지를 차례로 누르세요. 키보드로는 지도를 화살표 키로 옮긴 뒤 아래 버튼으로 지도 가운데를 지정합니다.</p>
+        <div class="row">
+          <button id="center-start">지도 가운데를 출발지로</button>
+          <button id="center-end">지도 가운데를 도착지로</button>
+        </div>
+        <p id="picked">출발지와 도착지를 아직 고르지 않았습니다.</p>
+      </details>
+    </section>
+
+    <section id="result" aria-labelledby="result-title" hidden>
+      <h2 id="result-title">경로 비교</h2>
+      <p id="route-name"></p>
+      <table>
+        <thead><tr><td></td><th scope="col">점자블록 우선<i class="line tactile"></i></th><th scope="col">최단<i class="line shortest"></i></th></tr></thead>
+        <tbody id="compare"></tbody>
+      </table>
+      <ul id="notes"></ul>
+      <fieldset>
+        <legend>모의 보행할 경로</legend>
+        <label><input type="radio" name="which" value="tactile" checked> 점자블록 우선 경로</label>
+        <label><input type="radio" name="which" value="shortest"> 최단 경로</label>
+      </fieldset>
+    </section>
+
+    <section id="walk" aria-labelledby="walk-title">
+      <h2 id="walk-title">모의 보행</h2>
+      <div class="row">
+        <button id="start" class="primary" disabled>모의 보행 출발</button>
+        <button id="pause" disabled>일시정지</button>
+        <button id="again" disabled>다시 듣기</button>
+        <button id="left" disabled>남은 거리</button>
+      </div>
+      <progress id="progress" max="100" value="0" aria-label="모의 보행 진행"></progress>
+      <div class="row">
+        <label>걷는 속도
+          <select id="speed"><option value="0.5">0.5배</option><option value="1" selected>1배</option><option value="2">2배</option><option value="4">4배</option></select>
+        </label>
+        <label>말하기 속도
+          <select id="rate"><option value="0.8">느리게</option><option value="1" selected>보통</option><option value="1.4">빠르게</option><option value="1.8">매우 빠르게</option></select>
+        </label>
+      </div>
+      <label class="switch"><input type="checkbox" id="voice" role="switch" checked> 앱 음성 켜기</label>
+      <p class="hint">화면 낭독기를 쓰면 앱 음성을 끄세요. 안내 문장은 화면 낭독기가 읽습니다.</p>
+    </section>
+
+    <section aria-labelledby="command-title">
+      <h2 id="command-title">명령</h2>
+      <button id="mic" class="wide">음성으로 명령하기</button>
+      <p id="mic-hint" class="hint">브라우저에 따라 음성이 인식 서버(예: Google)로 전송될 수 있습니다.</p>
+      <form id="typed">
+        <label for="command">글자로 명령하기</label>
+        <div class="row"><input id="command" autocomplete="off" placeholder="예: 첫 번째 경로"><button>보내기</button></div>
+      </form>
+      <p class="hint">첫 번째 경로, 두 번째 경로, 세 번째 경로, 출발, 멈춰, 다시 들려줘, 남은 거리</p>
+    </section>
+
+    <section id="detail" hidden>
+      <details><summary>전체 안내 문장</summary><ol id="script"></ol></details>
+      <details><summary>자료가 없는 구간과 횡단보도 목록</summary><ul id="facts"></ul></details>
+    </section>
+  </div>
+
+  <section id="map-area" aria-label="지도">
+    <div id="map"></div>
+    <div id="legend">
+      <h2>범례</h2>
+      <ul>
+        <li><i class="line block"></i>점자블록 자료</li>
+        <li><i class="line tactile"></i>점자블록 우선 경로</li>
+        <li><i class="line shortest"></i>최단 경로</li>
+        <li><i class="line road"></i>차도와 섞인 구간 <b class="tag road">차도</b></li>
+        <li><b class="tag cross">횡1</b>횡단보도 (걷는 순서)</li>
+        <li><b class="tag me">●</b>모의 보행 위치</li>
+      </ul>
+      <label><input type="checkbox" id="show-network"> 보행망 보기</label>
+      <p id="tiles" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>자료: 대전광역시 공공데이터(장애인편의시설 도로시설물 2022-12-15), © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>(2026-12-27). 점자블록 설치일자는 대부분 2019~2020년이며 현장 확인이 필요합니다. 음향신호기 정보는 확인되지 않았습니다.</p>
+</footer>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

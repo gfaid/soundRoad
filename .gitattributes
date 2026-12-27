@@ -1,0 +1,3 @@
+# 원본 데이터는 바이트 그대로 보관한다 (CP949 CSV 등)
+soundRoad_demo_A/data/** -text
+soundRoad_demo_A/web/vendor/** -text
