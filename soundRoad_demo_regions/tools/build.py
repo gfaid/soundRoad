@@ -55,7 +55,7 @@ def build(zid, name, source, bb, kind, roadside, shapes):
     ll = {e["id"]: (e["lon"], e["lat"]) for e in data if e["type"] == "node"}
     pos = {i: blocks.W.transform(*p) for i, p in ll.items()}
     inside = {i for i, p in pos.items() if zone.contains(Point(p))}
-    g, base = nx.Graph(), []
+    g, base, major = nx.Graph(), [], {}
     for e in data:
         t = e.get("tags", {})
         if e["type"] != "way": continue
@@ -64,9 +64,13 @@ def build(zid, name, source, bb, kind, roadside, shapes):
             base.append(["w", [n for n in nds]])
         if not h: continue
         if h in MAJOR | MIXED | {"trunk", "motorway", "busway"}: base.append(["R" if h not in MIXED else "r", nds])
+        if h in MAJOR | {"trunk", "busway"}:             # 큰 도로가 지나는 방향. 가로지르는 곳을 추정할 때 쓴다
+            for a, b in zip(nds, nds[1:]):
+                for p, q in ((a, b), (b, a)):
+                    major.setdefault(p, set()).add(round(math.degrees(math.atan2(pos[q][1] - pos[p][1], pos[q][0] - pos[p][0]))) % 360)
         if t.get("foot") == "no" or t.get("access") in ("no", "private") or t.get("tunnel") == "yes" and h not in SIDE: continue
         if h in SIDE or h == "cycleway" and t.get("foot") in ("yes", "designated"):
-            k = "c" if t.get("footway") == "crossing" else "s"
+            k = "c" if "crossing" in (t.get("footway"), t.get("path"), t.get("cycleway")) else "s"
         elif h in MIXED: k = "m"
         elif h in MAJOR and roadside and t.get("sidewalk") not in ("no", "separate"): k = "r"
         else: continue
@@ -104,7 +108,7 @@ def build(zid, name, source, bb, kind, roadside, shapes):
     cov = sum(sum(b - a for a, b in zip(e[4][::2], e[4][1::2])) for e in out_edges)
     print(f"{name}: 점자블록 {len(here)}, 간선 {len(out_edges)}, 총 {sum(e[3] for e in out_edges)/1000:.1f}km, 점자블록 자료 구간 {cov/1000:.1f}km")
     return {"id": zid, "name": name, "precision": kind, "bbox": bb, "count": len(here), "nodes": [r5(ll[n]) for n in g.nodes],
-            "edges": out_edges, "base": ways, "blocks": [inv(c.coords) for c in clip]}
+            "edges": out_edges, "major": {ids[n]: sorted(v) for n, v in major.items() if n in ids}, "base": ways, "blocks": [inv(c.coords) for c in clip]}
 
 
 from pyproj import Transformer
