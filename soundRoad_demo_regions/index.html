@@ -721,10 +721,11 @@ input{font:inherit;width:100%;min-height:40px;padding:4px 8px;border:1px solid #
       <div class="opts">
         <span class="t">점자블록 비율 (%)</span><label for="tactMin">점자블록 하한</label><input id="tactMin" type="number" min="0" max="100" step="5"><label for="tactMax">점자블록 상한</label><input id="tactMax" type="number" min="0" max="100" step="5">
         <span class="t">횡단 수 (500m당)</span><label for="crossMin">횡단 하한</label><input id="crossMin" type="number" min="0" max="20" step="0.5"><label for="crossMax">횡단 상한</label><input id="crossMax" type="number" min="0" max="20" step="0.5">
-        <span class="t">그 밖</span><label for="penalty">횡단 1곳의 벌점 (m)</label><input id="penalty" type="number" min="0" max="2000" step="10"><label for="sideW">골목 어귀 횡단의 비중 (0~1)</label><input id="sideW" type="number" min="0" max="1" step="0.1"><label for="detour">최대 우회 (배)</label><input id="detour" type="number" min="1" max="5" step="0.1"><label for="noWalk">보도 없는 길 여유 (m)</label><input id="noWalk" type="number" min="0" max="5000" step="10"><label for="mixPen">보도 없는 길 1m의 벌점 (m)</label><input id="mixPen" type="number" min="0" max="10" step="0.1">
+        <span class="t">그 밖</span><label for="penalty">횡단 1곳의 벌점 (m)</label><input id="penalty" type="number" min="0" max="2000" step="10"><label for="sideW">골목 어귀 횡단의 비중 (0~1, 임시값)</label><input id="sideW" type="number" min="0" max="1" step="0.1"><label for="detour">최대 우회 (배)</label><input id="detour" type="number" min="1" max="5" step="0.1"><label for="noWalk">보도 없는 길 여유 (m, 임시값)</label><input id="noWalk" type="number" min="0" max="5000" step="10"><label for="mixPen">보도 없는 길 1m의 벌점 (m)</label><input id="mixPen" type="number" min="0" max="10" step="0.1">
       </div>
       <p id="optError" role="alert"></p>
       <button type="button" id="reset">기본값으로</button>
+      <p class="hint">골목 어귀 횡단의 비중 0.2와 보도 없는 길 여유 20m는 확정되지 않은 임시값입니다.</p>
       <p class="hint">벌점이 클수록 횡단을 피합니다. 횡단 상한은 500m를 시작할 때마다 늘어납니다(700m 경로는 상한 1이면 2곳까지). 골목 어귀처럼 큰 도로가 아닌 길의 횡단보도는 벌점과 횡단 수에 비중만큼만 넣습니다. 0.2면 다섯 곳을 한 곳으로 봅니다. 1이면 큰 도로와 똑같이 셉니다. 보도 없는 길은 가장 먼저 줄입니다. 보도 없는 길이 가장 짧은 후보와, 그보다 여유만큼 긴 후보 안에서만 점자블록과 횡단 조건을 봅니다. 여유를 5000으로 두면 이 조건을 쓰지 않습니다. 벌점은 그다음에, 두 조건이 나빠지지 않는 경로 안에서만 쓰입니다. 보행자우선도로는 보도 없는 길로 세지 않습니다.</p>
     </form>
     <h2>예시 경로</h2>
