@@ -1,8 +1,8 @@
 /* 경로 계산. 화면(app.js)과 평가(tools/evaluate.js)가 함께 쓴다.
-   간선 종류: s 보도, c 횡단보도, m 차도와 섞인 길, r 큰 도로변. x 는 보도 선이 지나는 실제 횡단보도(실제 횡단보도만 쓰는 구역) */
-const DEFAULTS = {tactMin: 50, tactMax: 100, crossMin: 0, crossMax: 1, penalty: 100, detour: 1.3, mixPen: .5};
+   간선 종류: s 보도, c 횡단보도, m 차도와 섞인 길(보도 선이 없는 길), r 큰 도로변. x 는 보도 선이 지나는 실제 횡단보도(실제 횡단보도만 쓰는 구역) */
+const DEFAULTS = {tactMin: 50, tactMax: 100, crossMin: 0, crossMax: 1, penalty: 100, detour: 1.3, mixPen: .5, noWalk: 20};
 const PER_M = 500, JOIN_M = 40, NEAR_M = 30;
-const GAPS = [0, .5, 1, 2, 4, 8, 16, 40], CROSSES = [0, 40, 120, 400, 1000], MIXED = [0, 4];
+const GAPS = [0, .5, 1, 2, 4, 8, 16, 40], CROSSES = [0, 40, 120, 400, 1000], MIXED = [0, 4], AVOID = 30, OFF = 5000;
 
 function prepare(z) {
   if (z.E) return z;
@@ -69,29 +69,34 @@ function check(r, shortest, o) {
   const cross = r.cross > hi ? r.cross - hi : r.cross < lo ? lo - r.cross : 0;
   return {tact, cross, lo, hi, ok: !tact && !cross, far: r.len > shortest.len * o.detour + 1e-6};
 }
-/** 가중치를 바꿔 가며 후보를 모으고, 조건을 지키는 후보 중 (길이 + 횡단 수 × 벌점)이 가장 작은 것을 고른다.
-    없으면 조건에서 가장 덜 벗어난 후보를 고른다. 이 경로가 1·2순위(점자블록, 횡단)의 답이다.
-    3순위: 그보다 횡단이 늘지 않고 점자블록 조건도 나빠지지 않는 후보 안에서만 차도와 섞인 길에 벌점(mixPen)을 더해 다시 고른다.
-    보행자우선도로는 이 벌점을 받지 않는다. 모든 경로를 다 살피는 방법은 아니다. */
-function plan(z, s, t, o = DEFAULTS) {
-  const shortest = search(z, s, t, [0, 0, 0]); if (!shortest) return null;
-  const seen = new Map([[key(shortest), shortest]]);
-  for (const g of GAPS) for (const c of CROSSES) for (const m of MIXED) { const r = search(z, s, t, [g, m, c]); seen.set(key(r), r); }
-  let best = null;
-  for (const r of seen.values()) {
-    const c = check(r, shortest, o); if (c.far) continue;
-    // 점자블록 비율 10%p 부족과 횡단 1곳 초과를 같은 크기로 본다
-    const x = [c.ok ? 0 : c.tact * 10 + c.cross, r.len + o.penalty * r.cross];
+/** 후보 가운데 조건을 지키면서 (길이 + 횡단 수 × 벌점)이 가장 작은 것을 고른다. 없으면 조건에서 가장 덜 벗어난 후보를 고른다(1·2순위: 점자블록, 횡단).
+    3순위: 그보다 횡단이 늘지 않고 점자블록 조건도 나빠지지 않는 후보 안에서만 보도 없는 길에 벌점(mixPen)을 더해 다시 고른다. */
+function select(list, o) {
+  // 점자블록 비율 10%p 부족과 횡단 1곳 초과를 같은 크기로 본다
+  const miss = c => c.ok ? 0 : c.tact * 10 + c.cross; let best = null;
+  for (const {r, c} of list) {
+    const x = [miss(c), r.len + o.penalty * r.cross];
     if (!best || x[0] < best.x[0] - 1e-9 || Math.abs(x[0] - best.x[0]) <= 1e-9 && x[1] < best.x[1]) best = {r, c, x};
   }
   let pick = best, score = best.x[1] + o.mixPen * best.r.plain;
-  if (o.mixPen > 0) for (const r of seen.values()) {
-    const c = check(r, shortest, o), v = c.ok ? 0 : c.tact * 10 + c.cross;
-    if (c.far || v > best.x[0] + 1e-9 || r.cross > best.r.cross || r.pct < Math.min(best.r.pct, o.tactMin) - 1e-9) continue;
+  if (o.mixPen > 0) for (const {r, c} of list) {
+    if (miss(c) > best.x[0] + 1e-9 || r.cross > best.r.cross || r.pct < Math.min(best.r.pct, o.tactMin) - 1e-9) continue;
     const s = r.len + o.penalty * r.cross + o.mixPen * r.plain;
     if (s < score - 1e-6) { score = s; pick = {r, c}; }
   }
-  return {shortest, base: best.r, tactile: pick.r, check: pick.c, candidates: seen.size};
+  return {base: best.r, tactile: pick.r, check: pick.c};
+}
+/** 가중치를 바꿔 가며 후보를 모은다. 먼저 보도 없는 길이 가장 짧은 후보와 그보다 noWalk(m) 안쪽인 후보만 남기고, 그 안에서 select 로 고른다.
+    보행자우선도로는 보도 없는 길로 세지 않는다. noWalk 가 OFF 이상이면 이 조건을 쓰지 않는다.
+    before 는 이 조건을 쓰지 않았을 때의 답이다. 모든 경로를 다 살피는 방법은 아니다. */
+function plan(z, s, t, o = DEFAULTS) {
+  const shortest = search(z, s, t, [0, 0, 0]); if (!shortest) return null;
+  const gather = (seen, M) => { for (const g of GAPS) for (const c of CROSSES) for (const m of M) { const r = search(z, s, t, [g, m, c]); seen.set(key(r), r); } return seen; };
+  const fit = seen => [...seen.values()].map(r => ({r, c: check(r, shortest, o)})).filter(x => !x.c.far);
+  const seen = gather(new Map([[key(shortest), shortest]]), MIXED), before = select(fit(seen), o);
+  if (o.noWalk >= OFF) return {shortest, ...before, before, candidates: seen.size};
+  const all = fit(gather(seen, [AVOID])), least = Math.min(...all.map(x => x.r.plain));
+  return {shortest, ...select(all.filter(x => x.r.plain <= least + o.noWalk + 1e-6), o), before, least, candidates: seen.size};
 }
 /** 횡단하는 곳 30m 안의 횡단보도·신호등 자료. audio: 1 음향신호기 등록 있음, 0 확인되지 않음, 2 자료에 항목 없음, null 자료 없음 */
 function nearby(z, n) {
@@ -99,4 +104,4 @@ function nearby(z, n) {
   return {found: L.length, audio: L.some(w => w[3] === 1) ? 1 : L.some(w => w[3] === 0) ? 0 : L.length ? 2 : null, how: (L.find(w => w[3] === 1) || [])[4] || "", button: L.some(w => w[5])};
 }
 const key = r => r.steps.map(s => s.to).join();
-if (typeof module !== "undefined") module.exports = {DEFAULTS, prepare, plan, search, check, crossesMajor, nearby};
+if (typeof module !== "undefined") module.exports = {DEFAULTS, OFF, prepare, plan, search, check, crossesMajor, nearby};
