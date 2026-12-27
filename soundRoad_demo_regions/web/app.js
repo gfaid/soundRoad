@@ -24,7 +24,7 @@ function nearest(ll) {
 /** 횡단하는 곳의 설명. 음향신호기는 등록 자료일 뿐, 지금 작동하는지는 알 수 없다 */
 function spot(n, known) {
   const q = nearby(Z, n);
-  return (known ? "횡단보도" : "큰 도로를 가로지르는 곳(추정)") + "<br>" + (q.audio == null ? "30m 안에 횡단보도·신호등 자료가 없습니다" : AUDIO[q.audio] + (q.how ? ` (${q.how})` : "")) + (q.button ? "<br>보행 신호 요청 버튼이 등록되어 있습니다" : "");
+  return (known ? Z.real ? "횡단보도(서울시 자료로 확인)" : "횡단보도" : "큰 도로를 가로지르는 곳(추정)") + "<br>" + (q.audio == null ? "30m 안에 횡단보도·신호등 자료가 없습니다" : AUDIO[q.audio] + (q.how ? ` (${q.how})` : "")) + (q.button ? "<br>보행 신호 요청 버튼이 등록되어 있습니다" : "");
 }
 function heard(r) {
   const q = r.points.map(p => nearby(Z, p[0]).audio), known = q.filter(a => a === 0 || a === 1).length;
@@ -54,7 +54,7 @@ function show(fit) {
     L.polyline(yes, {color: "#c2410c", weight: 7, lineCap: "butt"}).addTo(draw); L.polyline(no, {color: "#c2410c", weight: 4, dashArray: "7 6", lineCap: "butt"}).addTo(draw);
     if (fit) map.fitBounds(L.latLngBounds([...S, ...T]).pad(.15), {animate: false});
     const m = v => Math.round(v).toLocaleString("ko") + "m", pc = x => Math.round(100 * x.cov / x.len) + "%";
-    const rows = [["전체 길이", x => m(x.len)], ["점자블록 자료가 있는 비율", pc], ["점자블록 자료가 없는 거리", x => m(x.len - x.cov)], ["차도와 섞인 길", x => m(x.mixed)], ["그중 보행자우선도로", x => m(x.prio)], ["큰 도로변(보도 도형 없음)", x => m(x.road)], ["횡단 (지도에 표시됨)", x => x.mapped + "곳"], ["횡단 (큰 도로, 추정)", x => x.guessed + "곳"], ["음향신호기가 등록된 횡단(30m 안)", x => heard(x)]];
+    const rows = [["전체 길이", x => m(x.len)], ["점자블록 자료가 있는 비율", pc], ["점자블록 자료가 없는 거리", x => m(x.len - x.cov)], ["차도와 섞인 길", x => m(x.mixed)], ["그중 보행자우선도로", x => m(x.prio)], ["큰 도로변(보도 도형 없음)", x => m(x.road)], [Z.real ? "횡단 (실제 횡단보도)" : "횡단 (지도에 표시됨)", x => x.mapped + "곳"], ["횡단 (큰 도로, 추정)", x => x.guessed + "곳"], ["음향신호기가 등록된 횡단(30m 안)", x => heard(x)]].filter(x => !Z.real || !/추정|큰 도로변/.test(x[0]));
     $("result").innerHTML = "<table><thead><tr><th scope=col>비교</th><th scope=col>최단</th><th scope=col>점자블록 우선</th></tr></thead><tbody>" + rows.map(([n, f]) => `<tr><td>${n}</td><td>${f(r.shortest)}</td><td>${f(r.tactile)}</td></tr>`).join("") + "</tbody></table>";
     const less = r.base.plain - r.tactile.plain;
     if (less >= 1) $("result").insertAdjacentHTML("beforeend", `<p>3순위 기준으로 보행자우선도로가 아닌 차도와 섞인 길을 ${m(r.base.plain)}에서 ${m(r.tactile.plain)}로 줄였습니다.</p>`);
@@ -81,7 +81,7 @@ function open(i) {
   for (const b of Z.blocks) { const q = b.map(p => [p[1], p[0]]); (q.length === 1 ? L.circleMarker(q[0], {radius: 3, weight: 1, color: "#8a6500", fillColor: "#e0a800", fillOpacity: 1, interactive: false}) : L.polygon(q, {weight: Z.precision === "estimate" ? 1 : 3, color: "#e0a800", fillColor: "#e0a800", fillOpacity: Z.precision === "estimate" ? .25 : .9, interactive: false})).addTo(tact); }
   L.polyline(Z.prio.map(i => [at(Z.edges[i][0]), at(Z.edges[i][1])]), {color: "#4d7c0f", weight: 5, opacity: .75, interactive: false}).addTo(base);
   for (const w of Z.xw) L.circleMarker([w[1], w[0]], {radius: 4, weight: 1.5, color: w[3] === 2 ? "#5d6b75" : "#0f766e", fillColor: XW[w[3]], fillOpacity: 1}).bindTooltip(`${w[2]}<br>음향신호기 ${["확인되지 않음", "등록 있음", "자료 없음"][w[3]]}${w[4] ? ` (${w[4]})` : ""}${w[5] ? "<br>보행 신호 요청 버튼 있음" : ""}`).addTo(walk);
-  $("walkNote").textContent = WALK[Z.id.split("_")[0]];
+  $("walkNote").textContent = (Z.real ? "횡단을 추정하지 않는 시험 구역입니다. 큰 도로는 서울시 횡단보도 도형으로 확인된 곳에서만 건너고, 보도를 따라 지나는 골목 어귀의 횡단보도도 셉니다. 보도가 그려지지 않은 큰 도로변은 쓰지 않습니다. " : "") + WALK[Z.id.split("_")[0]];
   $("note").textContent = `${Z.name}: 점자블록 자료 ${Z.count.toLocaleString("ko")}개. ${NOTE[Z.precision]}`;
   $("examples").replaceChildren(...Z.examples.map(([s, t], k) => { const b = document.createElement("button"); b.textContent = `예시 ${k + 1}`; b.onclick = () => { start = s; end = t; show(true); }; return b; }));
   map.fitBounds([[Z.bbox[0], Z.bbox[1]], [Z.bbox[2], Z.bbox[3]]], {animate: false}); [start, end] = Z.examples[0]; show(true);
@@ -102,5 +102,5 @@ $("reset").onclick = () => { Object.assign(opt, DEFAULTS); fill(); $("optError")
 fill();
 const V = EVAL.defaults;
 $("evaluation").innerHTML = `<p>구역마다 무작위 이동 ${EVAL.trips}건을 만들어 기본 조건(점자블록 ${V.tactMin}% 이상, 횡단 500m당 ${V.crossMax}곳 이하, 최단 거리의 ${V.detour}배 이내)으로 계산한 결과입니다. 실제 보행 기록이 아닙니다.</p>
-<table><thead><tr><th scope=col>구역</th><th scope=col>조건 충족</th><th scope=col>점자블록 비율</th><th scope=col>횡단</th><th scope=col>차도와 섞인 길</th><th scope=col>우회</th></tr></thead><tbody>${EVAL.zones.map(z => `<tr><td>${z.name}</td><td>${z.ok}%</td><td>${z.tact.join("→<wbr>")}%</td><td>${z.cross.join("→<wbr>")}</td><td>${z.plain.join("→<wbr>")}m</td><td>+${z.detour}%</td></tr>`).join("")}</tbody></table><p>화살표는 최단 경로에서 점자블록 우선 경로로 바뀐 평균입니다. 차도와 섞인 길은 3순위 기준을 쓰기 전과 후이고, 보행자우선도로는 뺀 길이입니다.</p>`;
+<table><thead><tr><th scope=col>구역</th><th scope=col>조건 충족</th><th scope=col>점자블록 비율</th><th scope=col>횡단</th><th scope=col>차도와 섞인 길</th><th scope=col>우회</th></tr></thead><tbody>${EVAL.zones.map(z => `<tr><td>${z.name}</td><td>${z.ok}%</td><td>${z.tact.join("→<wbr>")}%</td><td>${z.cross.join("→<wbr>")}</td><td>${z.plain.join("→<wbr>")}m</td><td>+${z.detour}%</td></tr>`).join("")}</tbody></table><p>화살표는 최단 경로에서 점자블록 우선 경로로 바뀐 평균입니다. 차도와 섞인 길은 3순위 기준을 쓰기 전과 후이고, 보행자우선도로는 뺀 길이입니다.</p>` + EVAL.zones.filter(z => z.compare).map(({name, compare: c}) => `<p><b>${name}</b>: 같은 이동 ${c.trips}건을 횡단을 추정하는 "${c.with}"에서 계산하면 점자블록 우선 경로의 ${c.assumed_trips[1]}%가 추정한 횡단이나 도로 중심선을 지납니다. 실제 횡단보도만 쓰면 조건 충족은 ${c.ok.join("%에서 ")}%, 평균 횡단은 ${c.cross.join("곳에서 ")}곳, 평균 길이는 ${c.len.map(Math.round).join("m에서 ")}m로 바뀝니다. 도로 중심선을 지난 이동 ${c.centerline.trips}건 중 ${c.centerline.more}건은 실제로는 더 많이 횡단해야 했습니다.</p>`).join("");
 open(0);

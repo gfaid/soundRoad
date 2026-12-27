@@ -1,5 +1,5 @@
 /* 경로 계산. 화면(app.js)과 평가(tools/evaluate.js)가 함께 쓴다.
-   간선 종류: s 보도, c 횡단보도, m 차도와 섞인 길, r 큰 도로변 */
+   간선 종류: s 보도, c 횡단보도, m 차도와 섞인 길, r 큰 도로변. x 는 보도 선이 지나는 실제 횡단보도(실제 횡단보도만 쓰는 구역) */
 const DEFAULTS = {tactMin: 50, tactMax: 100, crossMin: 0, crossMax: 1, penalty: 100, detour: 1.3, mixPen: .5};
 const PER_M = 500, JOIN_M = 40, NEAR_M = 30;
 const GAPS = [0, .5, 1, 2, 4, 8, 16, 40], CROSSES = [0, 40, 120, 400, 1000], MIXED = [0, 4];
@@ -10,10 +10,10 @@ function prepare(z) {
   z.adj = z.nodes.map(() => []);
   const la = z.nodes[0][1] * Math.PI / 180; z.sx = 111320 * Math.cos(la); z.sy = 110950;
   const ang = (p, q) => (Math.atan2((z.nodes[q][1] - z.nodes[p][1]) * z.sy, (z.nodes[q][0] - z.nodes[p][0]) * z.sx) * 180 / Math.PI + 360) % 360;
-  z.E = z.edges.map(([a, b, k, len, iv], i) => {
+  z.E = z.edges.map(([a, b, k, len, iv, x = []], i) => {
     let c = 0; for (let j = 0; j < iv.length; j += 2) c += iv[j + 1] - iv[j];
     z.adj[a].push(i); z.adj[b].push(i);
-    return {a, b, k, p: prio.has(i), len: Math.max(len, .05), iv, cov: len ? Math.min(1, c / len) : 0, aa: ang(a, b), ab: ang(b, a)};
+    return {a, b, k, x, p: prio.has(i), len: Math.max(len, .05), iv, cov: len ? Math.min(1, c / len) : 0, aa: ang(a, b), ab: ang(b, a)};
   });
   return z;
 }
@@ -35,7 +35,7 @@ function search(z, s, t, w) {
     for (const i of z.adj[n]) {
       if (prev >= 0 && prev >> 1 === i) continue;
       const f = E[i], q = 2 * i + (f.a === n ? 0 : 1), e = prev < 0 ? null : E[prev >> 1];
-      const cross = f.k === "c" ? !e || e.k !== "c" : w[2] && e && crossesMajor(z, n, e, f), v = d + base[i] + (cross ? w[2] : 0);
+      const cross = f.k === "c" ? !e || e.k !== "c" : w[2] && e && crossesMajor(z, n, e, f), v = d + base[i] + (cross ? w[2] : 0) + w[2] * f.x.length;
       if (v < D[q]) { D[q] = v; P[q] = prev; push([v, q]); }
     }
   };
@@ -53,6 +53,7 @@ function measure(z, steps) {
   for (const st of steps) {
     const e = st.e;
     if (e.k === "c" && (!prev || prev.k !== "c")) { r.mapped++; r.points.push([st.from, true]); }
+    for (const n of e.x) { r.mapped++; r.points.push([n, true]); }
     // 중앙분리대로 나뉜 도로는 선이 두 개라, 40m 안에서 이어지는 추정 횡단은 하나로 센다
     if (prev && crossesMajor(z, st.from, prev, e)) { if (r.len - last > JOIN_M) { r.guessed++; r.points.push([st.from, false]); } last = r.len; }
     r.len += e.len; r.cov += e.len * e.cov; if (e.k === "m") r.mixed += e.len; if (e.p) r.prio += e.len; if (e.k === "r") r.road += e.len; prev = e;
