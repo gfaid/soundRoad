@@ -8,7 +8,8 @@
   "penalty": 100,
   "detour": 1.3,
   "mixPen": 0.5,
-  "noWalk": 20
+  "noWalk": 20,
+  "sideW": 0.2
  },
  "zones": [
   {
@@ -16,44 +17,56 @@
    "ok_shortest": 0,
    "ok": 0,
    "ok_tact": 0,
-   "ok_cross": 47,
+   "ok_cross": 75,
    "tact": [
     17.2,
-    19.7
+    20.8
    ],
    "cross": [
     3.6,
-    3
+    3.5
    ],
-   "detour": 6.9,
+   "detour": 6.8,
    "plain": [
     101,
     79,
-    64
+    61
    ],
    "prio": 0,
    "before": {
     "ok": 0,
     "tact": 20.5,
     "cross": 2.9,
+    "side": 2,
     "len": 879.2,
     "plain": 79,
     "detour": 4.5
    },
+   "strict": {
+    "ok": 0,
+    "tact": 19.7,
+    "cross": 3,
+    "side": 1.9,
+    "len": 899.1,
+    "plain": 64,
+    "detour": 6.9
+   },
+   "side": 2.4,
+   "ok_hard": 0,
    "changed": 0,
    "worse": 0,
    "examples": [
     [
-     4164,
-     3745
+     2854,
+     3201
     ],
     [
-     3918,
-     2854
+     3744,
+     4126
     ],
     [
-     3755,
-     4124
+     3174,
+     3078
     ]
    ]
   },
@@ -82,10 +95,22 @@
     "ok": 0,
     "tact": 17.2,
     "cross": 1,
+    "side": 0,
     "len": 757.1,
     "plain": 638,
     "detour": 2.6
    },
+   "strict": {
+    "ok": 0,
+    "tact": 11.6,
+    "cross": 0.6,
+    "side": 0,
+    "len": 770.7,
+    "plain": 394,
+    "detour": 4.4
+   },
+   "side": 0,
+   "ok_hard": 0,
    "changed": 0,
    "worse": 0,
    "examples": [
@@ -124,10 +149,22 @@
     "ok": 88,
     "tact": 76.5,
     "cross": 0.2,
+    "side": 0,
     "len": 962,
     "plain": 35,
     "detour": 2.9
    },
+   "strict": {
+    "ok": 88,
+    "tact": 76.7,
+    "cross": 0.1,
+    "side": 0,
+    "len": 967.9,
+    "plain": 29,
+    "detour": 3.4
+   },
+   "side": 0,
+   "ok_hard": 88,
    "changed": 2,
    "worse": 0,
    "examples": [
@@ -150,37 +187,45 @@
    "ok_shortest": 0,
    "ok": 0,
    "ok_tact": 0,
-   "ok_cross": 80,
+   "ok_cross": 85,
    "tact": [
     10.1,
-    11
+    11.2
    ],
    "cross": [
     2.6,
     1.9
    ],
-   "detour": 3.2,
+   "detour": 3.8,
    "plain": [
     197,
     211,
-    38
+    39
    ],
    "prio": 0,
    "before": {
     "ok": 0,
     "tact": 12.3,
     "cross": 1.7,
+    "side": 0.3,
     "len": 763.1,
     "plain": 211,
     "detour": 4.5
    },
+   "strict": {
+    "ok": 0,
+    "tact": 11,
+    "cross": 1.9,
+    "side": 0.5,
+    "len": 755.9,
+    "plain": 38,
+    "detour": 3.2
+   },
+   "side": 0.6,
+   "ok_hard": 0,
    "changed": 0,
    "worse": 0,
    "examples": [
-    [
-     1096,
-     721
-    ],
     [
      29,
      139
@@ -188,6 +233,10 @@
     [
      627,
      175
+    ],
+    [
+     1096,
+     721
     ]
    ]
   },
@@ -216,10 +265,22 @@
     "ok": 0,
     "tact": 24.6,
     "cross": 0.5,
+    "side": 0,
     "len": 804.3,
     "plain": 166,
     "detour": 5.6
    },
+   "strict": {
+    "ok": 0,
+    "tact": 24.4,
+    "cross": 0.5,
+    "side": 0,
+    "len": 814.2,
+    "plain": 150,
+    "detour": 6.8
+   },
+   "side": 0,
+   "ok_hard": 0,
    "changed": 0,
    "worse": 0,
    "examples": [
@@ -242,16 +303,16 @@
    "ok_shortest": 15,
    "ok": 72,
    "ok_tact": 80,
-   "ok_cross": 92,
+   "ok_cross": 90,
    "tact": [
     41.4,
     58.4
    ],
    "cross": [
     2.3,
-    1.6
+    1.7
    ],
-   "detour": 10.3,
+   "detour": 10.2,
    "plain": [
     229,
     63,
@@ -262,24 +323,36 @@
     "ok": 78,
     "tact": 57.3,
     "cross": 1.5,
+    "side": 0,
     "len": 1042.5,
     "plain": 63,
     "detour": 10.9
    },
+   "strict": {
+    "ok": 72,
+    "tact": 58.4,
+    "cross": 1.6,
+    "side": 0.1,
+    "len": 1040.7,
+    "plain": 15,
+    "detour": 10.3
+   },
+   "side": 0.1,
+   "ok_hard": 72,
    "changed": 2,
    "worse": 0,
    "examples": [
     [
-     630,
-     4373
-    ],
-    [
-     3681,
-     4459
-    ],
-    [
      1535,
      1502
+    ],
+    [
+     4089,
+     251
+    ],
+    [
+     1195,
+     4233
     ]
    ]
   },
@@ -295,7 +368,7 @@
    ],
    "cross": [
     1.6,
-    1.2
+    1.3
    ],
    "detour": 8,
    "plain": [
@@ -308,24 +381,36 @@
     "ok": 92,
     "tact": 57.8,
     "cross": 1.2,
+    "side": 0.1,
     "len": 946,
     "plain": 35,
     "detour": 7.2
    },
-   "changed": 3,
+   "strict": {
+    "ok": 92,
+    "tact": 59.2,
+    "cross": 1.2,
+    "side": 0.1,
+    "len": 953.5,
+    "plain": 22,
+    "detour": 8
+   },
+   "side": 0.2,
+   "ok_hard": 90,
+   "changed": 2,
    "worse": 0,
    "examples": [
     [
-     151,
-     2426
-    ],
-    [
-     1707,
-     1406
-    ],
-    [
      1581,
      974
+    ],
+    [
+     2186,
+     1451
+    ],
+    [
+     1811,
+     308
     ]
    ]
   },
@@ -354,10 +439,22 @@
     "ok": 92,
     "tact": 60.7,
     "cross": 0.3,
+    "side": 0,
     "len": 980.2,
     "plain": 57,
     "detour": 11.1
    },
+   "strict": {
+    "ok": 90,
+    "tact": 60.7,
+    "cross": 0.4,
+    "side": 0,
+    "len": 979.7,
+    "plain": 47,
+    "detour": 11
+   },
+   "side": 0,
+   "ok_hard": 90,
    "changed": 5,
    "worse": 0,
    "examples": [
@@ -377,33 +474,45 @@
   },
   {
    "name": "서울 광진 · 실제 횡단보도만",
-   "ok_shortest": 7,
-   "ok": 33,
-   "ok_tact": 82,
-   "ok_cross": 42,
+   "ok_shortest": 12,
+   "ok": 53,
+   "ok_tact": 85,
+   "ok_cross": 62,
    "tact": [
     34,
-    59.6
+    60.6
    ],
    "cross": [
     2.9,
-    3.2
+    3.4
    ],
-   "detour": 6.6,
+   "detour": 5.8,
    "plain": [
     263,
     165,
     40
    ],
-   "prio": 32,
+   "prio": 14,
    "before": {
     "ok": 37,
     "tact": 53.5,
     "cross": 2.5,
+    "side": 1,
     "len": 887.5,
     "plain": 165,
     "detour": 10.1
    },
+   "strict": {
+    "ok": 33,
+    "tact": 59.6,
+    "cross": 3.2,
+    "side": 1.7,
+    "len": 861.2,
+    "plain": 40,
+    "detour": 6.6
+   },
+   "side": 1.9,
+   "ok_hard": 30,
    "changed": 0,
    "worse": 0,
    "examples": [
@@ -428,6 +537,7 @@
       "ok": 75,
       "tact": 56.5,
       "cross": 1.2,
+      "side": 0.1,
       "len": 838.4,
       "plain": 63,
       "detour": 5
@@ -436,6 +546,7 @@
       "ok": 70,
       "tact": 59.7,
       "cross": 1.6,
+      "side": 0.1,
       "len": 829.3,
       "plain": 52,
       "detour": 3.1
@@ -444,6 +555,7 @@
       "ok": 37,
       "tact": 53.5,
       "cross": 2.5,
+      "side": 1,
       "len": 887.5,
       "plain": 165,
       "detour": 10.1
@@ -458,11 +570,12 @@
       "more": 24
      }
     },
-    "now": {
+    "strict": {
      "estimated": {
       "ok": 73,
       "tact": 57.3,
       "cross": 1.4,
+      "side": 0.2,
       "len": 841.1,
       "plain": 54,
       "detour": 5.2
@@ -471,6 +584,7 @@
       "ok": 68,
       "tact": 59.6,
       "cross": 1.6,
+      "side": 0.2,
       "len": 829.2,
       "plain": 50,
       "detour": 3.1
@@ -479,6 +593,7 @@
       "ok": 33,
       "tact": 59.6,
       "cross": 3.2,
+      "side": 1.7,
       "len": 861.2,
       "plain": 40,
       "detour": 6.6
@@ -491,6 +606,44 @@
        4.4
       ],
       "more": 18
+     }
+    },
+    "now": {
+     "estimated": {
+      "ok": 75,
+      "tact": 57.7,
+      "cross": 1.4,
+      "side": 0.3,
+      "len": 842.3,
+      "plain": 52,
+      "detour": 5.4
+     },
+     "without_side": {
+      "ok": 68,
+      "tact": 59.6,
+      "cross": 1.6,
+      "side": 0.2,
+      "len": 829.2,
+      "plain": 50,
+      "detour": 3.1
+     },
+     "real": {
+      "ok": 53,
+      "tact": 60.6,
+      "cross": 3.4,
+      "side": 1.9,
+      "len": 853.8,
+      "plain": 40,
+      "detour": 5.8
+     },
+     "assumed_trips": 35,
+     "centerline": {
+      "trips": 20,
+      "cross": [
+       1.2,
+       4.4
+      ],
+      "more": 19
      }
     }
    }

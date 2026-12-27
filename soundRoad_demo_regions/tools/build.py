@@ -100,6 +100,22 @@ def real_only(g, pos, data, official):
     return lines
 
 
+def minor_crossings(g, pos, data):
+    """큰 도로(육교·지하 제외)를 건너지 않는 횡단보도 선의 간선. 이어진 횡단보도 선은 한 덩어리로 본다."""
+    lines = []
+    for e in data:
+        t = e.get("tags", {})
+        if e["type"] == "way" and t.get("highway") in MAJOR | {"trunk", "motorway", "busway"} and not (t.get("bridge") or t.get("tunnel") or t.get("layer")):
+            nds = [n for n in e["nodes"] if n in pos]; lines += [LineString([pos[a], pos[b]]) for a, b in zip(nds, nds[1:])]
+    tree, out = STRtree(lines), set()
+    cg = nx.Graph([(a, b) for a, b, d in g.edges(data=True) if d["k"] == "c"]); n = 0
+    for comp in nx.connected_components(cg):
+        es = list(cg.subgraph(comp).edges)
+        if not any(len(tree.query(LineString([pos[a], pos[b]]), predicate="intersects")) for a, b in es): out |= {frozenset(e) for e in es}; n += 1
+    print(f"  횡단보도 선 {nx.number_connected_components(cg)}곳 중 큰 도로를 건너지 않는 곳 {n}")
+    return out
+
+
 def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None):
     data = json.loads(gzip.open(ROOT / f"data/osm/{zid}.json.gz").read())["elements"]
     if official: (zid, name), roadside = REAL[zid], False
@@ -145,10 +161,12 @@ def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None):
                     m = l.project(p); d["iv"].append((m - half, m + half)); break
     ids = {n: i for i, n in enumerate(g.nodes)}
     prio, ok, total = priority.match(data, bb)
+    small, minor = minor_crossings(g, pos, data), []
     out_edges, first = [], []
     for a, b, d in edges:
         iv = merge(d["iv"], d["len"])
         if d["k"] == "m" and frozenset((a, b)) in prio: first.append(len(out_edges))
+        if frozenset((a, b)) in small: minor.append(len(out_edges))
         out_edges.append([ids[a], ids[b], d["k"], round(d["len"], 1), [round(v, 1) for x in iv for v in x]] + ([[ids[n] for n in d["x"]]] if "x" in d else []))
     r5 = lambda p: [round(p[0], 6), round(p[1], 6)]
     inv = lambda c: [r5(TO_WGS.transform(*p)) for p in c]
@@ -164,7 +182,7 @@ def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None):
     cov = sum(sum(b - a for a, b in zip(e[4][::2], e[4][1::2])) for e in out_edges)
     print(f"{name}: 점자블록 {len(here)}, 간선 {len(out_edges)}, 총 {sum(e[3] for e in out_edges)/1000:.1f}km, 점자블록 자료 구간 {cov/1000:.1f}km, 우선도로 {ok}/{total}곳 {sum(out_edges[i][3] for i in first):.0f}m, 횡단 자료 {len(cross)}")
     return {"id": zid, "name": name, "precision": kind, "bbox": bb, "count": len(here), "nodes": [r5(ll[n]) for n in g.nodes],
-            "edges": out_edges, "real": bool(official), "major": {} if official else {ids[n]: sorted(v) for n, v in major.items() if n in ids}, "base": ways, "prio": first,
+            "edges": out_edges, "real": bool(official), "major": {} if official else {ids[n]: sorted(v) for n, v in major.items() if n in ids}, "base": ways, "prio": first, "minor": minor,
             "xw": [[r["경도"], r["위도"], r["지점종류"], AUDIO.get(r["음향신호기"], 2), r["음향신호기작동방식"], int(r["보행자작동신호기"] == "있음"), r["보행등"]] for r in cross], "blocks": [inv(c.coords) for c in clip]}
 
 
