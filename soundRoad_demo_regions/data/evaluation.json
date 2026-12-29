@@ -647,6 +647,206 @@
      }
     }
    }
+  },
+  {
+   "name": "서울 종로 · 서울시 보행망",
+   "ok_shortest": 8,
+   "ok": 8,
+   "ok_tact": 55,
+   "ok_cross": 20,
+   "tact": [
+    37.8,
+    50.1
+   ],
+   "cross": [
+    5.4,
+    5.8
+   ],
+   "detour": 10.1,
+   "plain": [
+    401,
+    346,
+    119
+   ],
+   "prio": 0,
+   "before": {
+    "ok": 10,
+    "tact": 47.8,
+    "cross": 3.8,
+    "side": 0.7,
+    "len": 1075,
+    "plain": 346,
+    "detour": 11.5
+   },
+   "strict": {
+    "ok": 2,
+    "tact": 49.4,
+    "cross": 5.6,
+    "side": 1.9,
+    "len": 1069.9,
+    "plain": 118,
+    "detour": 10.8
+   },
+   "side": 2.4,
+   "ok_hard": 2,
+   "changed": 0,
+   "worse": 0,
+   "examples": [
+    [
+     2144,
+     2205
+    ],
+    [
+     1936,
+     2048
+    ],
+    [
+     561,
+     101
+    ]
+   ],
+   "net": {
+    "with": "서울 종로·을지로",
+    "trips": 60,
+    "moved": [
+     9.7,
+     46.5
+    ],
+    "old": {
+     "ok": 78,
+     "tact": 61.7,
+     "cross": 1.4,
+     "side": 0.1,
+     "len": 949.3,
+     "plain": 9,
+     "detour": 10,
+     "road": 854,
+     "guessed": 1.1,
+     "ok_hard": 78,
+     "shortest": 860.3
+    },
+    "now": {
+     "ok": 8,
+     "tact": 50.1,
+     "cross": 5.8,
+     "side": 2.4,
+     "len": 1061.8,
+     "plain": 119,
+     "detour": 10.1,
+     "road": 0,
+     "guessed": 0,
+     "ok_hard": 2,
+     "shortest": 954.6
+    },
+    "centerline": {
+     "trips": 60,
+     "cross": [
+      1.4,
+      5.8
+     ],
+     "more": 60
+    }
+   }
+  },
+  {
+   "name": "서울 관악 · 서울시 보행망",
+   "ok_shortest": 15,
+   "ok": 28,
+   "ok_tact": 77,
+   "ok_cross": 38,
+   "tact": [
+    39.3,
+    59.1
+   ],
+   "cross": [
+    3.7,
+    4.2
+   ],
+   "detour": 10.7,
+   "plain": [
+    351,
+    252,
+    87
+   ],
+   "prio": 10,
+   "before": {
+    "ok": 35,
+    "tact": 50.9,
+    "cross": 2.8,
+    "side": 0.6,
+    "len": 1065.4,
+    "plain": 252,
+    "detour": 13.3
+   },
+   "strict": {
+    "ok": 18,
+    "tact": 59.1,
+    "cross": 4.2,
+    "side": 1.2,
+    "len": 1044.1,
+    "plain": 87,
+    "detour": 10.6
+   },
+   "side": 1.2,
+   "ok_hard": 18,
+   "changed": 2,
+   "worse": 0,
+   "examples": [
+    [
+     961,
+     8
+    ],
+    [
+     730,
+     601
+    ],
+    [
+     92,
+     636
+    ]
+   ],
+   "net": {
+    "with": "서울 관악 봉천",
+    "trips": 60,
+    "moved": [
+     9.7,
+     46.5
+    ],
+    "old": {
+     "ok": 88,
+     "tact": 61,
+     "cross": 0.3,
+     "side": 0,
+     "len": 986.1,
+     "plain": 80,
+     "detour": 11,
+     "road": 658,
+     "guessed": 0.1,
+     "ok_hard": 88,
+     "shortest": 880.2
+    },
+    "now": {
+     "ok": 28,
+     "tact": 59.1,
+     "cross": 4.2,
+     "side": 1.2,
+     "len": 1044.2,
+     "plain": 87,
+     "detour": 10.7,
+     "road": 0,
+     "guessed": 0,
+     "ok_hard": 18,
+     "shortest": 931.5
+    },
+    "centerline": {
+     "trips": 58,
+     "cross": [
+      0.3,
+      4.3
+     ],
+     "more": 58
+    }
+   }
   }
  ]
 }

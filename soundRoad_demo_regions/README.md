@@ -1,6 +1,6 @@
 # soundRoad 지역별 점자블록 경로
 
-점자블록의 위치를 알 수 있는 8개 구역(대전 2, 아산, 통영 2, 서울 3)에서 최단 경로와 점자블록 우선 경로를 비교합니다. 서울 광진은 횡단을 추정하지 않고 실제 횡단보도만 쓰는 시험 구역을 따로 둡니다.
+점자블록의 위치를 알 수 있는 8개 구역(대전 2, 아산, 통영 2, 서울 3)에서 최단 경로와 점자블록 우선 경로를 비교합니다. 서울 광진은 횡단을 추정하지 않고 실제 횡단보도만 쓰는 시험 구역을, 서울 종로와 관악은 보행망을 서울시 도보 네트워크로 바꾼 시험 구역을 따로 둡니다.
 
 **연구용 데모이며 실제 보행에 사용하지 마세요.**
 
@@ -23,10 +23,12 @@ python tools/build.py && node tools/evaluate.js && python tools/bundle.py
 | `tools/blocks.py` | 지역별 점자블록 원본 읽기 |
 | `tools/build.py` | 보행망에 점자블록 구간을 붙여 `data/regions.json` 저장 |
 | `tools/crossings.py` | 횡단보도, 보행등, 음향신호기 자료를 모아 `data/crosswalks.csv` 저장 (`build.py`가 부릅니다) |
+| `tools/seoulnet.py` | 서울시 도보 네트워크를 보행망으로 바꾸기 (`build.py`가 부릅니다) |
 | `tools/priority.py` | 보행자우선도로를 지도의 길에 맞추기 (`build.py`가 부릅니다) |
 | `web/route.js` | 경로 계산과 조건 확인. 화면과 평가가 함께 씁니다 |
 | `tools/evaluate.js` | 무작위 이동으로 조건 충족률을 재고 예시 경로를 골라 `data/evaluation.json` 저장 |
 | `tools/bundle.py` | `web/`과 데이터를 합쳐 `index.html` 저장. `index.html`은 직접 고치지 않습니다 |
+| `data/seoul_net/` | 서울시 도보 네트워크에서 두 구역의 링크만 잘라 둔 것(2026-12-29 확인, 내용은 원본 그대로). 고치지 않습니다 |
 | `data/osm/` | OpenStreetMap 원본(2026-12-27, Overpass). 고치지 않습니다 |
 
 ## 계산 방식
@@ -40,6 +42,7 @@ python tools/build.py && node tools/evaluate.js && python tools/bundle.py
 - 3순위: 위에서 고른 경로보다 횡단이 늘지 않고 점자블록 조건도 나빠지지 않는 후보 안에서, 차도와 섞인 길 1m마다 0.5m의 벌점을 더해 다시 고릅니다. 보행자우선도로에는 이 벌점이 없습니다. 노상주차를 허용하는 곳과 지도에 맞지 않는 곳은 일반 도로로 봅니다.
 - 횡단 수는 지도에 그려진 횡단보도와, 큰 도로가 경로 양옆으로 지나가 가로지른다고 추정한 곳의 합입니다. 40m 안에서 이어지는 추정 횡단은 하나로 셉니다. 작은 골목은 세지 않습니다.
 - "서울 광진 · 실제 횡단보도만" 구역은 서울시 횡단보도 도형과 3m 안에서 맞는 선으로만 큰 도로를 건넙니다. 추정한 횡단과 도로 중심선 보행은 쓰지 않습니다. 보도 선이 그대로 지나는 골목 어귀의 횡단보도도 한 곳으로 셉니다.
+- "서울시 보행망" 구역은 큰 도로 중심선에서 4~25m 옆에 나란한 링크를 보도로, 원본의 "건물내" 칸이 1인 링크를 횡단보도로 봅니다. 원본의 칸 이름이 내용과 어긋나 있기 때문입니다. 큰 도로는 서울시 횡단보도 도형으로 확인된 곳에서만 건넙니다.
 
 ## 한계
 
@@ -52,4 +55,4 @@ python tools/build.py && node tools/evaluate.js && python tools/bundle.py
 
 ## 출처
 
-대전광역시, 아산시, 통영시 공공데이터, 서울 교통빅데이터플랫폼 T Data, 서울 열린데이터광장, 전국신호등·횡단보도·보행자우선도로 표준데이터. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. [Leaflet](https://leafletjs.com) 1.9.4.
+대전광역시, 아산시, 통영시 공공데이터, 서울 교통빅데이터플랫폼 T Data, 서울 열린데이터광장(자치구별 도보 네트워크 포함), 전국신호등·횡단보도·보행자우선도로 표준데이터. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. [Leaflet](https://leafletjs.com) 1.9.4.

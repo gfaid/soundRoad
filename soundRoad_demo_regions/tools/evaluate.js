@@ -16,9 +16,16 @@ async function main() {
     return T;
   });
   // 실제 횡단보도만 쓰는 구역은 같은 출발지·도착지를 원래 구역과, 골목 어귀를 세지 않는 방식으로도 계산한다
-  const ri = Z.findIndex(z => z.real), oi = Z.findIndex(z => z.id + "_real" === Z[ri].id), at = new Map(Z[oi].nodes.map((p, i) => [p.join(), i]));
+  const ri = Z.findIndex(z => z.real && !z.net), oi = Z.findIndex(z => z.id + "_real" === Z[ri].id), at = new Map(Z[oi].nodes.map((p, i) => [p.join(), i]));
   const same = pairs[ri].map(p => p.map(n => at.get(Z[ri].nodes[n].join()))); if (same.flat().some(n => n == null)) throw Error("원래 구역에 없는 지점");
-  const [plans, est, bare] = await Promise.all([Promise.all(Z.map((_, i) => run(i, pairs[i]))), run(oi, same), run(ri, pairs[ri], true)]);
+  // 서울시 보행망 구역은 지점이 달라, 같은 출발지·도착지에서 가장 가까운 원래 구역의 지점으로 옮겨 계산한다
+  const nets = Z.map((z, i) => i).filter(i => Z[i].net), move = [];
+  const olds = nets.map(i => {
+    const o = Z.findIndex(z => z.id === Z[i].of), near = n => { let b = -1, m = Infinity; Z[o].nodes.forEach((p, j) => { const d = Math.hypot((p[0] - Z[i].nodes[n][0]) * Z[i].sx, (p[1] - Z[i].nodes[n][1]) * Z[i].sy); if (d < m) { m = d; b = j; } }); move.push(m); return b; };
+    return run(o, pairs[i].map(p => p.map(near)));
+  });
+  const [plans, est, bare, old] = await Promise.all([Promise.all(Z.map((_, i) => run(i, pairs[i]))), run(oi, same), run(ri, pairs[ri], true), Promise.all(olds)]);
+  move.sort((a, b) => a - b);
   const mean = (P, f) => P.reduce((a, p) => a + f(p), 0) / P.length, pct = (P, f) => Math.round(100 * mean(P, f)), r1 = v => Math.round(v * 10) / 10;
   /** 고른 경로들의 평균. get 으로 지금 방식(p), 골목 어귀를 똑같이 세는 방식(p.strict), 거기에 보도 없는 길 조건도 없는 방식(p.before)을 고른다 */
   const stat = (P, get) => ({ok: pct(P, p => get(p).check.ok), tact: r1(mean(P, p => get(p).tactile.pct)), cross: r1(mean(P, p => get(p).tactile.cross)), side: r1(mean(P, p => get(p).tactile.side)), len: r1(mean(P, p => get(p).tactile.len)), plain: Math.round(mean(P, p => get(p).tactile.plain)), detour: r1(100 * mean(P, p => get(p).tactile.len / p.shortest.len - 1))});
@@ -34,11 +41,13 @@ async function main() {
       // 예시: 조건을 지키면서 최단 경로보다 나아진 이동을 먼저, 모자라면 조건에 가장 가까운 이동. 실제 횡단보도 구역은 횡단이 있는 이동에서 고른다
       examples: P.map((p, k) => [p.check.ok && !p.sc.ok ? 1000 + v(p.sc) : -v(p.check) + Math.min(0, v(p.sc) - v(p.check) - .5), ...pairs[i][k], p]).filter(x => !z.real || x[3].tactile.cross).sort((a, b) => b[0] - a[0]).reduce((L, x) => L.length < 3 && L.every(y => far(y, x)) ? [...L, [x[1], x[2]]] : L, [])});
   });
-  const real = plans[ri]; if (real.some(p => [p.tactile, p.shortest, p.before.tactile].some(r => r.guessed || r.road))) throw Error("추정한 횡단이 남아 있음");
+  const real = plans[ri]; if ([ri, ...nets].some(i => plans[i].some(p => [p.tactile, p.shortest, p.before.tactile].some(r => r.guessed || r.road)))) throw Error("추정한 횡단이 남아 있음");
   // 추정 방식이 도로 중심선을 지난 이동만 따로: 어느 쪽 보도인지 몰라 빠뜨린 횡단이 드러난다
-  const center = get => { const K = est.map((p, k) => [get(p).tactile, get(real[k]).tactile]).filter(x => x[0].road > 0); return {trips: K.length, cross: [r1(mean(K, x => x[0].cross)), r1(mean(K, x => x[1].cross))], more: K.filter(x => x[1].cross > x[0].cross).length}; };
+  const center = (get, A = est, B = real) => { const K = A.map((p, k) => [get(p).tactile, get(B[k]).tactile]).filter(x => x[0].road > 0); return {trips: K.length, cross: [r1(mean(K, x => x[0].cross)), r1(mean(K, x => x[1].cross))], more: K.filter(x => x[1].cross > x[0].cross).length}; };
   const compare = get => ({estimated: stat(est, get), without_side: stat(bare, get), real: stat(real, get), assumed_trips: pct(est, p => get(p).tactile.guessed + get(p).tactile.road > 0), centerline: center(get)});
   out.zones[ri].compare = {with: Z[oi].name, trips: N, before: compare(was), strict: compare(even), now: compare(now)};
+  nets.forEach((i, k) => { const O = old[k], hard = P => pct(P, p => p.hard), s = P => ({...stat(P, now), road: Math.round(mean(P, p => p.tactile.road)), guessed: r1(mean(P, p => p.tactile.guessed)), ok_hard: hard(P), shortest: r1(mean(P, p => p.shortest.len))});
+    out.zones[i].net = {with: Z.find(z => z.id === Z[i].of).name, trips: N, moved: [r1(move[move.length >> 1]), r1(move[move.length - 1])], old: s(O), now: s(plans[i]), centerline: center(now, O, plans[i])}; });
   fs.writeFileSync(D + "evaluation.json", JSON.stringify(out, null, 1));
-  console.table(out.zones.map(({examples, compare, before, strict, ...x}) => ({...x, tact: x.tact.join("→"), cross: x.cross.join("→"), plain: x.plain.join("→"), "이전 충족": strict.ok})));
+  console.table(out.zones.map(({examples, compare, before, strict, net, ...x}) => ({...x, tact: x.tact.join("→"), cross: x.cross.join("→"), plain: x.plain.join("→"), "이전 충족": strict.ok})));
 }

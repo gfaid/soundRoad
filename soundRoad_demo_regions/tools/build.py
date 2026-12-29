@@ -8,7 +8,7 @@ import networkx as nx
 from shapely import STRtree
 from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
-import blocks, crossings, priority
+import blocks, crossings, priority, seoulnet
 
 ROOT = Path(__file__).resolve().parents[1]
 SIDE = {"footway", "path", "pedestrian", "steps"}
@@ -25,6 +25,9 @@ ZONES = [("daejeon_doan", "대전 도안·원신흥", "daejeon", (36.311, 127.34
          ("seoul_gwanak", "서울 관악 봉천", "seoul", (37.472, 126.944, 37.488, 126.964), "estimate", True)]
 # 실제 횡단보도만 쓰는 시험 구역. 원본 구역 id → (새 id, 이름)
 REAL = {"seoul_gwangjin": ("seoul_gwangjin_real", "서울 광진 · 실제 횡단보도만")}
+# 보행망을 서울시 도보 네트워크로 바꾼 시험 구역. 횡단은 REAL 과 같이 확인된 곳만 쓴다
+NET = {"seoul": ("seoul_net", "서울 종로 · 서울시 보행망"), "seoul_gwanak": ("seoul_gwanak_net", "서울 관악 · 서울시 보행망")}
+NET_REACH = 5.0         # 서울시 보행 선은 점자블록이 있는 보도 칸의 중심에서 중앙값 2m, 대부분 5m 안에 있다
 CONFIRM_M = 3.0         # 지도의 횡단보도 선이 서울시 횡단보도 도형에서 이 거리 안에 있어야 실제 횡단보도로 본다
 REACH = {"shape": 15.0, "point": 18.0, "estimate": 25.0}   # 도로변 점자블록을 도로 중심선에 붙이는 최대 거리
 SIDE_REACH = 3.0
@@ -116,9 +119,10 @@ def minor_crossings(g, pos, data):
     return out
 
 
-def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None):
+def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None, net=False):
     data = json.loads(gzip.open(ROOT / f"data/osm/{zid}.json.gz").read())["elements"]
-    if official: (zid, name), roadside = REAL[zid], False
+    raw, src_id = zid, zid if official else None
+    if official: (zid, name), roadside = (NET if net else REAL)[zid], False
     zone = box(*blocks.W.transform(bb[1], bb[0]), *blocks.W.transform(bb[3], bb[2]))
     ll = {e["id"]: (e["lon"], e["lat"]) for e in data if e["type"] == "node"}
     pos = {i: blocks.W.transform(*p) for i, p in ll.items()}
@@ -145,12 +149,15 @@ def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None):
         for a, b in zip(nds, nds[1:]):
             if a in inside and b in inside and pos[a] != pos[b]:
                 g.add_edge(a, b, k=k, len=math.dist(pos[a], pos[b]), iv=[])
+    if net:
+        g = seoulnet.load(raw, data, pos, ll, official, blocks.W.transform, (MAJOR | {"trunk", "motorway", "busway"}, MIXED, SIDE))
+        g.remove_nodes_from([n for n in g if not zone.contains(Point(pos[n]))])
     big = STRtree(real_only(g, pos, data, official)) if official else None
     g = g.subgraph(max(nx.connected_components(g), key=len)).copy()
     edges = list(g.edges(data=True))
     pick = lambda ks: [(e, LineString([pos[e[0]], pos[e[1]]])) for e in edges if e[2]["k"] in ks]
     side, road = pick("s"), pick("mr" if roadside else "m" if official else "")
-    trees = [(x, STRtree([l for _, l in x]), r) for x, r in ((side, SIDE_REACH), (road, REACH[kind])) if x]
+    trees = [(x, STRtree([l for _, l in x]), r) for x, r in ((side, NET_REACH if net else SIDE_REACH), (road, REACH[kind])) if x]
     here = [s for s in shapes if s.intersects(zone)]
     for s in here:
         for p, half in samples(s, kind):
@@ -161,6 +168,9 @@ def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None):
                     m = l.project(p); d["iv"].append((m - half, m + half)); break
     ids = {n: i for i, n in enumerate(g.nodes)}
     prio, ok, total = priority.match(data, bb)
+    if net:         # 보행자우선도로는 지도의 길에 맞춘 것이라, 나란한 서울시 링크로 옮긴다
+        lanes = seoulnet.Lines([LineString([pos[n] for n in p]) for p in prio if len(p) == 2 and all(n in pos for n in p)])
+        prio = {frozenset((a, b)) for a, b, d in edges if d["k"] == "m" and pos[a] != pos[b] and lanes.beside(pos[a], pos[b], seoulnet.WALK) < seoulnet.WALK}
     small, minor = minor_crossings(g, pos, data), []
     out_edges, first = [], []
     for a, b, d in edges:
@@ -182,7 +192,7 @@ def build(zid, name, source, bb, kind, roadside, shapes, cross, official=None):
     cov = sum(sum(b - a for a, b in zip(e[4][::2], e[4][1::2])) for e in out_edges)
     print(f"{name}: 점자블록 {len(here)}, 간선 {len(out_edges)}, 총 {sum(e[3] for e in out_edges)/1000:.1f}km, 점자블록 자료 구간 {cov/1000:.1f}km, 우선도로 {ok}/{total}곳 {sum(out_edges[i][3] for i in first):.0f}m, 횡단 자료 {len(cross)}")
     return {"id": zid, "name": name, "precision": kind, "bbox": bb, "count": len(here), "nodes": [r5(ll[n]) for n in g.nodes],
-            "edges": out_edges, "real": bool(official), "major": {} if official else {ids[n]: sorted(v) for n, v in major.items() if n in ids}, "base": ways, "prio": first, "minor": minor,
+            "edges": out_edges, "real": bool(official), **({"of": src_id} if official else {}), **({"net": True} if net else {}), "major": {} if official else {ids[n]: sorted(v) for n, v in major.items() if n in ids}, "base": ways, "prio": first, "minor": minor,
             "xw": [[r["경도"], r["위도"], r["지점종류"], AUDIO.get(r["음향신호기"], 2), r["음향신호기작동방식"], int(r["보행자작동신호기"] == "있음"), r["보행등"]] for r in cross], "blocks": [inv(c.coords) for c in clip]}
 
 
@@ -195,6 +205,7 @@ if __name__ == "__main__":
     out = [build(*z, src[z[2]], cross[z[0]]) for z in ZONES]
     official = [g for g, _ in crossings.seoul()]
     out += [build(*z, src[z[2]], cross[z[0]], official) for z in ZONES if z[0] in REAL]
+    out += [build(*z, src[z[2]], cross[z[0]], official, True) for z in ZONES if z[0] in NET]
     p = ROOT / "data/regions.json"
     p.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(p.stat().st_size // 1024, "KB")
